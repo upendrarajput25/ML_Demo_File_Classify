@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByteSCAN Architecture</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #4A90D9;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        h2 {
+            color: #7B1FA2;
+            margin: 30px 0 15px 0;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .diagram-container {
+            background: #16213e;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid #333;
+            overflow-x: auto;
+        }
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+        .section {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-card.green {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .stat-card.orange {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        code {
+            background: #333;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+        }
+        .config-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        .config-table th, .config-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        .config-table th {
+            background: #333;
+            color: #4A90D9;
+        }
+        .config-table tr:hover {
+            background: #1e3a5f;
+        }
+    </style>
+</head>
+<body>
+    <div class="section">
+        <h1>ByteSCAN Architecture</h1>
+        <p class="subtitle">File Type Classification from Raw Byte Fragments</p>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value">1D ResNet</div>
+                <div class="stat-label">Backbone</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-value">Transformer</div>
+                <div class="stat-label">Attention</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-value">256-dim</div>
+                <div class="stat-label">Byte Embedding</div>
+            </div>
+        </div>
+
+        <!-- Main Architecture Diagram -->
+        <h2>1. Full Pipeline Overview</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TB
+    subgraph INPUT["INPUT LAYER"]
+        A1["Raw Bytes<br/>[B, 4096]"]
+    end
+
+    subgraph EMBEDDING["STAGE 1: Byte Embedding"]
+        A2["ByteEmbedding(256)<br/>256-dim vector per byte"]
+        A1 --> A2
+    end
+
+    subgraph PATCH["STAGE 2: Patch Extraction"]
+        A3["Split into Patches<br/>512 bytes/patch, stride 256"]
+        A2 --> A3
+    end
+
+    subgraph RESHAPE["Reshape for Conv1d"]
+        A4["Permute: [B, patches, 512, 256]<br/>→ [B, 256, patches]"]
+        A3 --> A4
+    end
+
+    subgraph BACKBONE["STAGE 3: 1D ResNet Backbone"]
+        B1["Conv1d + BN + ReLU<br/>[256 → 64]"]
+        B2["MaxPool1d<br/>k=7, s=2"]
+        B3["ResNet Stage 1<br/>64 → 64, 2 blocks"]
+        B4["ResNet Stage 2<br/>64 → 128, stride=2"]
+        B5["ResNet Stage 3<br/>128 → 256, stride=2"]
+        B6["ResNet Stage 4<br/>256 → 512, stride=2"]
+        A4 --> B1 --> B2 --> B3 --> B4 --> B5 --> B6
+    end
+
+    subgraph PROJECT["STAGE 4: Projection"]
+        P1["Linear(512 → 256)<br/>if needed"]
+        B6 --> P1
+    end
+
+    subgraph TRANSFORMER["STAGE 5: Transformer Encoder"]
+        T1["Add CLS Token"]
+        T2["Positional Encoding"]
+        T3["Transformer Layer 1"]
+        T4["Transformer Layer 2"]
+        T5["LayerNorm"]
+        P1 --> T1 --> T2 --> T3 --> T4 --> T5
+    end
+
+    subgraph CLAZZ["STAGE 6: Classification"]
+        C1["Extract CLS Output"]
+        C2["Linear(256 → 76)"]
+        C3["Softmax"]
+        T5 --> C1 --> C2 --> C3
+    end
+
+    subgraph OUTPUT["OUTPUT"]
+        O1["Predicted Class<br/>& Confidence"]
+        C3 --> O1
+    end
+
+    style INPUT fill:#1565C0,stroke:#0D47A1,color:#fff
+    style EMBEDDING fill:#2E7D32,stroke:#1B5E20,color:#fff
+    style PATCH fill:#EF6C00,stroke:#E65100,color:#fff
+    style BACKBONE fill:#7B1FA2,stroke:#4A148C,color:#fff
+    style TRANSFORMER fill:#C62828,stroke:#B71C1C,color:#fff
+    style CLAZZ fill:#00695C,stroke:#004D40,color:#fff
+    style OUTPUT fill:#F9A825,stroke:#F57F17,color:#000
+            </pre>
+        </div>
+
+        <!-- ResNet Details -->
+        <h2>2. ResNet Backbone Detail</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TB
+    subgraph RESNET["1D ResNet Architecture"]
+        direction TB
+        R1["Input: [B, 256, patches]"]
+        R2["Conv1d(256→64, k=7, s=2) + BN + ReLU"]
+        R3["MaxPool1d(k=3, s=2)"]
+        R4["Stage 1: 64→64, 2 blocks<br/>Output: [B, 64, patches/4]"]
+        R5["Stage 2: 64→128, 2 blocks<br/>Output: [B, 128, patches/8]"]
+        R6["Stage 3: 128→256, 2 blocks<br/>Output: [B, 256, patches/16]"]
+        R7["Stage 4: 256→512, 2 blocks<br/>Output: [B, 512, patches/32]"]
+        R1 --> R2 --> R3 --> R4 --> R5 --> R6 --> R7
+    end
+
+    subgraph BLOCK["Residual Block Detail"]
+        direction LR
+        X["Input x"]
+        CONV1["Conv1d(k=3) + BN"]
+        RELU1["ReLU"]
+        CONV2["Conv1d(k=3) + BN"]
+        ADD["Add: x + conv(x)"]
+        RELU2["ReLU"]
+        OUT["Output"]
+
+        X --> CONV1 --> RELU1 --> CONV2 --> ADD
+        X --> ADD
+        ADD --> RELU2 --> OUT
+    end
+
+    style RESNET fill:#7B1FA2,stroke:#4A148C,color:#fff
+    style BLOCK fill:#E8F5E9,stroke:#2E7D32,color:#000
+            </pre>
+        </div>
+
+        <!-- Transformer Details -->
+        <h2>3. Transformer Encoder Detail</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TB
+    subgraph ATTN["Multi-Head Self-Attention"]
+        direction TB
+        Q["Query (Q)"]
+        K["Key (K)"]
+        V["Value (V)"]
+        QKV["QKV Projection: Linear(256→768)"]
+        SPLIT["Split 768 → 3×256 or 8 heads × 32"]
+        SCORE["Attention: Q @ K^T / √32"]
+        SOFTMAX["Softmax(scores)"]
+        WEIGHTED["Weighted Sum: attn @ V"]
+        PROJ["Output Projection: Linear(256→256)"]
+
+        QKV --> SPLIT --> Q & K & V
+        Q & K --> SCORE --> SOFTMAX --> WEIGHTED --> PROJ
+        V --> WEIGHTED
+    end
+
+    subgraph TRANSFORMER_BLOCK["Transformer Block"]
+        direction TB
+        INPUT["Input: [B, 17, 256]"]
+        LN1["LayerNorm"]
+        MHSA["Multi-Head Self-Attention"]
+        ADD1["Add + Norm"]
+        LN2["LayerNorm"]
+        MLP["MLP: Linear→GELU→Linear<br/>(256→1024→256)"]
+        ADD2["Add + Norm"]
+        OUTPUT["Output: [B, 17, 256]"]
+
+        INPUT --> LN1 --> MHSA --> ADD1 --> LN2 --> MLP --> ADD2 --> OUTPUT
+        INPUT --> ADD1
+        ADD1 --> ADD2
+    end
+
+    style ATTN fill:#C62828,stroke:#B71C1C,color:#fff
+    style TRANSFORMER_BLOCK fill:#FFEBEE,stroke:#C62828,color:#000
+            </pre>
+        </div>
+
+        <!-- Data Shapes -->
+        <h2>4. Data Shapes Through Pipeline</h2>
+        <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TB
+    S1["[B, 4096]<br/>Raw bytes"]
+    S2["[B, 4096, 256]<br/>Byte embedding"]
+    S3["[B, 256, 4096]<br/>Reshape for Conv1d"]
+    S4["[B, 64, 2048]<br/>After first conv"]
+    S5["[B, 64, 1024]<br/>Stage 1"]
+    S6["[B, 128, 512]<br/>Stage 2"]
+    S7["[B, 256, 256]<br/>Stage 3"]
+    S8["[B, 512, 128]<br/>Stage 4"]
+    S9["[B, 128, 512]<br/>Reshape back"]
+    S10["[B, 128, 256]<br/>Project 512→256"]
+    S11["[B, 17, 256]<br/>Add CLS token"]
+    S12["[B, 17, 256]<br/>Transformer × 2"]
+    S13["[B, 256]<br/>CLS output"]
+    S14["[B, 76]<br/>Logits"]
+    S15["[B, 76]<br/>Probabilities"]
+
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9 --> S10 --> S11 --> S12 --> S13 --> S14 --> S15
+
+    style S1 fill:#1565C0,color:#fff
+    style S15 fill:#2E7D32,color:#fff
+            </pre>
+        </div>
+
+        <!-- Configuration -->
+        <h2>5. Default Configuration</h2>
+        <div class="diagram-container">
+            <table class="config-table">
+                <tr>
+                    <th>Parameter</th>
+                    <th>Value</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td><code>embed_dim</code></td>
+                    <td>256</td>
+                    <td>Byte embedding dimension</td>
+                </tr>
+                <tr>
+                    <td><code>backbone_channels</code></td>
+                    <td>[64, 128, 256, 512]</td>
+                    <td>ResNet channel progression</td>
+                </tr>
+                <tr>
+                    <td><code>num_heads</code></td>
+                    <td>8</td>
+                    <td>Attention heads</td>
+                </tr>
+                <tr>
+                    <td><code>num_layers</code></td>
+                    <td>2</td>
+                    <td>Transformer layers</td>
+                </tr>
+                <tr>
+                    <td><code>kernel_size</code></td>
+                    <td>512</td>
+                    <td>Bytes per patch</td>
+                </tr>
+                <tr>
+                    <td><code>block_size</code></td>
+                    <td>4096</td>
+                    <td>Input fragment size</td>
+                </tr>
+                <tr>
+                    <td><code>pos_encoder_type</code></td>
+                    <td>'none'</td>
+                    <td>Positional encoding type</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</body>
+</html>

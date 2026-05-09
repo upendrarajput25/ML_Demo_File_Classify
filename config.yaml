@@ -1,0 +1,98 @@
+# File Type Classification Configuration
+
+# Dataset Configuration
+dataset:
+  name: "FileTypeDataset"
+  root_dir: "dataset"
+
+  # Block sizes available (will use these for training/inference)
+  block_sizes: [512, 1024, 2048, 4096]
+  default_block_size: 512
+
+  # Patch configuration
+  kernel_size: 512
+  overlap: true
+
+# Class Configuration
+classes:
+  num_classes: 3
+
+  # Class names mapping (index: name)
+  # Modify this list to add/remove file types
+  names:
+    0: "gif"
+    1: "jpg"
+    2: "png"
+
+  # Add unknown class for real-world robustness
+  include_unknown: true
+  unknown_class_index: 3
+
+# Model Configuration
+model:
+  name: "ByteSCANv2"
+
+  # Backbone: resnet18, resnet34
+  backbone: "resnet18"
+
+  # Model type: euclidean, euclidean_without_avgpool, euclidean_masking
+  backbone_type: "euclidean_without_avgpool"
+
+  # Embedding dimensions (256 for v2)
+  embed_dim: 256
+
+  # Backbone channel dimensions [64, 128, 256, 512]
+  backbone_channels: [64, 128, 256, 512]
+
+  # Backbone depth per stage [2, 2, 2, 2]
+  backbone_depths: [2, 2, 2, 2]
+
+  # Transformer configuration
+  num_heads: 8
+  num_layers: 2
+  dropout: 0.1
+
+  # Positional encoding type: 'sinusoidal', 'learnable', 'none'
+  # Set to 'none' for position-agnostic classification (fragments from anywhere)
+  pos_encoder_type: 'none'
+
+  # Max patches expected (for learnable pos encoding)
+  max_patches: 32
+
+# Training Configuration
+training:
+  epochs: 100
+  batch_size: 128
+  learning_rate: 0.001
+
+  # Optimizer
+  optimizer: "adam"
+  weight_decay: 0.0001
+
+  # Scheduler
+  scheduler: "reduce_on_plateau"
+  scheduler_patience: 4
+  scheduler_factor: 0.1
+
+  # Early stopping
+  early_stop_patience: 11
+
+  # Augmentation (for real-world robustness)
+  augmentation:
+    enabled: true
+    byte_corruption_rate: 0.05  # 5% random byte corruption
+    add_noise: true
+    truncate_fragments: true
+    truncate_min_ratio: 0.5
+    random_position: true  # Enable random position cropping for position-agnostic training
+    position_context: 0.5  # Portion of file to consider for random start (0.5 = second half of file max)
+
+# Paths
+paths:
+  checkpoint_dir: "ckpt"
+  backbone_dir: "ckpt/backbone"
+  model_dir: "ckpt/models"
+  log_dir: "logs"
+
+# Device
+device: "cuda:0"

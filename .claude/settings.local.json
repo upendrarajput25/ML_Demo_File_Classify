@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem *)",
+      "Bash(python -m py_compile config_loader.py dataset.py models/byte_scan_v2.py train_v2.py inference.py test.py backbone_pretrain.py)",
+      "Bash(python -c \"from config_loader import load_config; c = load_config\\('config.yaml'\\); print\\('embed_dim:', c.model.embed_dim\\); print\\('backbone_channels:', c.model.backbone_channels\\); print\\('backbone_depths:', c.model.backbone_depths\\)\")",
+      "Bash(python -m py_compile config_loader.py dataset.py models/byte_scan_v2.py train_v2.py inference.py test.py)",
+      "Bash(pip list *)",
+      "Bash(conda activate *)",
+      "Bash(conda init *)",
+      "Bash(conda env *)",
+      "Bash(powershell *)",
+      "Bash(Remove-Item *)",
+      "Bash(python -m py_compile train_v2.py test.py inference.py config_loader.py dataset.py backbone_pretrain.py models/byte_scan_v2.py)",
+      "Bash(python -c ' *)",
+      "Bash(python -m py_compile create_dataset.py)",
+      "Bash(python -m py_compile config_loader.py dataset.py train_v2.py test.py inference.py backbone_pretrain.py create_dataset.py models/byte_scan_v2.py)",
+      "Bash(Select-Object FullName)"
+    ]
+  }
+}

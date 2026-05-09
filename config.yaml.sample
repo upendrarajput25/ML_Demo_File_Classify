@@ -1,0 +1,170 @@
+# File Type Classification Configuration
+
+# Dataset Configuration
+dataset:
+  name: "FileTypeDataset"
+  root_dir: "dataset"
+
+  # Block sizes available (will use these for training/inference)
+  block_sizes: [512, 1024, 2048, 4096]
+  default_block_size: 4096
+
+  # Patch configuration
+  kernel_size: 512
+  overlap: true
+
+# Class Configuration
+classes:
+  num_classes: 75
+
+  # Class names mapping (index: name)
+  # Modify this list to add/remove file types
+  names:
+    0: "aac"
+    1: "aiff"
+    2: "apk"
+    3: "arj"
+    4: "bmp"
+    5: "bz2"
+    6: "class"
+    7: "crx"
+    8: "dar"
+    9: "dll"
+    10: "doc"
+    11: "docx"
+    12: "elf"
+    13: "flac"
+    14: "flv"
+    15: "gif"
+    16: "gz"
+    17: "html"
+    18: "ico"
+    19: "iso"
+    20: "jar"
+    21: "jpg"
+    22: "m4a"
+    23: "mdb"
+    24: "mid"
+    25: "mkv"
+    26: "mov"
+    27: "mp3"
+    28: "mp4"
+    29: "mpg"
+    30: "msi"
+    31: "odp"
+    32: "ods"
+    33: "odt"
+    34: "ogg"
+    35: "pdf"
+    36: "png"
+    37: "ppt"
+    38: "pptx"
+    39: "psd"
+    40: "rar"
+    41: "rtf"
+    42: "sh"
+    43: "so"
+    44: "sql"
+    45: "svg"
+    46: "tar"
+    47: "tiff"
+    48: "tgz"
+    49: "txt"
+    50: "vb"
+    51: "wav"
+    52: "webm"
+    53: "webp"
+    54: "wma"
+    55: "wmv"
+    56: "xls"
+    57: "xlsx"
+    58: "xml"
+    59: "xz"
+    60: "zip"
+    61: "7z"
+    62: "bmp"
+    63: "dat"
+    64: "db"
+    65: "dmg"
+    66: "exe"
+    67: "hdr"
+    68: "log"
+    69: "mdf"
+    70: "midi"
+    71: "nes"
+    72: "pdb"
+    73: "sit"
+    74: "vmdk"
+
+  # Add unknown class for real-world robustness
+  include_unknown: true
+  unknown_class_index: 75
+
+# Model Configuration
+model:
+  name: "ByteSCANv2"
+
+  # Backbone: resnet18, resnet34
+  backbone: "resnet18"
+
+  # Model type: euclidean, euclidean_without_avgpool, euclidean_masking
+  backbone_type: "euclidean_without_avgpool"
+
+  # Embedding dimensions (256 for v2)
+  embed_dim: 256
+
+  # Backbone channel dimensions [64, 128, 256, 512]
+  backbone_channels: [64, 128, 256, 512]
+
+  # Backbone depth per stage [2, 2, 2, 2]
+  backbone_depths: [2, 2, 2, 2]
+
+  # Transformer configuration
+  num_heads: 8
+  num_layers: 2
+  dropout: 0.1
+
+  # Positional encoding type: 'sinusoidal', 'learnable', 'none'
+  # Set to 'none' for position-agnostic classification (fragments from anywhere)
+  pos_encoder_type: 'none'
+
+  # Max patches expected (for learnable pos encoding)
+  max_patches: 32
+
+# Training Configuration
+training:
+  epochs: 100
+  batch_size: 128
+  learning_rate: 0.001
+
+  # Optimizer
+  optimizer: "adam"
+  weight_decay: 0.0001
+
+  # Scheduler
+  scheduler: "reduce_on_plateau"
+  scheduler_patience: 4
+  scheduler_factor: 0.1
+
+  # Early stopping
+  early_stop_patience: 11
+
+  # Augmentation (for real-world robustness)
+  augmentation:
+    enabled: true
+    byte_corruption_rate: 0.05  # 5% random byte corruption
+    add_noise: true
+    truncate_fragments: true
+    truncate_min_ratio: 0.5
+    random_position: true  # Enable random position cropping for position-agnostic training
+    position_context: 0.5  # Portion of file to consider for random start (0.5 = second half of file max)
+
+# Paths
+paths:
+  checkpoint_dir: "ckpt"
+  backbone_dir: "ckpt/backbone"
+  model_dir: "ckpt/models"
+  log_dir: "logs"
+
+# Device
+device: "cuda:0"

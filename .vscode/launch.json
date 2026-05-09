@@ -1,0 +1,89 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Python: train_v2",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/train_v2.py",
+      "console": "integratedTerminal",
+      "args": [
+        "--config", "${workspaceFolder}/config.yaml"
+      ],
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "CUDA_LAUNCH_BLOCKING": "1"
+      }
+    },
+    {
+      "name": "Python: test",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/test.py",
+      "console": "integratedTerminal",
+      "args": [
+        "--config", "${workspaceFolder}/config.yaml",
+        "--checkpoint", "${workspaceFolder}/ckpt/best_model_v2.pth"
+      ],
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Python: inference",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/inference.py",
+      "console": "integratedTerminal",
+      "args": [
+        "--config", "${workspaceFolder}/config.yaml",
+        "--checkpoint", "${workspaceFolder}/ckpt/best_model_v2.pth",
+        "--file", "${workspaceFolder}/test.bin"
+      ],
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Python: backbone_pretrain",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/backbone_pretrain.py",
+      "console": "integratedTerminal",
+      "args": [
+        "--config", "${workspaceFolder}/config.yaml"
+      ],
+      "python": "D:/Udemy_AI_ML_Course/anaconda3/envs/torch_env/python.exe",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Python: create_dataset",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/create_dataset.py",
+      "console": "integratedTerminal",
+      "args": [
+        "-i", "${workspaceFolder}/data_set",
+        "-o", "${workspaceFolder}/dataset/fft",
+        "--block_sizes", "4096"
+      ],
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Python: Current File (no debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "console": "integratedTerminal",
+      "python": "D:/Udemy_AI_ML_Course/anaconda3/envs/torch_env/python.exe",
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true,
+      "args": [
+        "-i", "${workspaceFolder}/data_set",
+        "-o", "${workspaceFolder}/dataset/fft",
+        "--block_sizes", "512",
+        "--stride_ratio", "1.0"
+      ]
+    }
+  ]
+}
